@@ -156,6 +156,7 @@ tr.open .car{transform:rotate(90deg)}
 .stk{display:flex;height:16px;gap:2px;flex:none}
 .stk i{height:100%;display:block}
 .stk i:last-child{border-radius:0 4px 4px 0}
+.rl{position:absolute;bottom:2px;transform:translateX(-50%);font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ref{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed var(--mut);opacity:.6;pointer-events:none}
 .empty{color:var(--mut);font-size:14px;padding:20px 0;text-align:center}
 .tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:8px 10px;border-radius:8px;max-width:260px;line-height:1.4;opacity:0;transition:opacity .1s}
@@ -181,7 +182,7 @@ tr.open .car{transform:rotate(90deg)}
   </section>
   <section class="card">
    <div class="ch"><div><h2>Insumos + labores por campo</h2><p>U$S/ha real sobre hectáreas sembradas · línea = presupuesto</p></div></div>
-   <div class="leg"><span><i style="background:var(--s1)"></i>Insumos</span><span><i style="background:var(--s3)"></i>Labores</span><span><i style="border:1.5px dashed var(--mut);background:none"></i>Presupuesto insumos + labores</span></div>
+   <div class="leg"><span><i style="background:var(--s1)"></i>Insumos</span><span><i style="background:var(--s3)"></i>Labores</span><span><i style="border:1.5px dashed var(--mut);background:none"></i><span id="refLeg">Presupuesto insumos + labores</span></span></div>
    <div id="cCampo"></div>
   </section>
  </div>
@@ -531,7 +532,8 @@ function renderCCampo(C){
   return {c,h,i:h?i/h:0,l:h?l/h:0}}).sort((a,b)=>(b.i+b.l)-(a.i+a.l));
  if(!R.length){$('#cCampo').innerHTML='<div class="empty">Sin campos seleccionados</div>';return}
  const mx=Math.max(1,ref,...R.map(x=>x.i+x.l));
- $('#cCampo').innerHTML=R.map(x=>{const wi=x.i/mx*100,wl=x.l/mx*100;
+ $('#refLeg').textContent=`Presupuesto insumos + labores: ${nf(ref)} U$S/ha`;
+ $('#cCampo').innerHTML=(ref?`<div class="br" style="padding:0"><div></div><div class="bars" style="height:20px"><span class="rl" style="left:calc(${ref/mx*100}% - ${ref/mx*70}px)">${nf(ref)}</span></div></div>`:'')+R.map(x=>{const wi=x.i/mx*100,wl=x.l/mx*100;
   return `<div class="br" data-tip="<b>${e2(x.c)}</b><br>Insumos: ${nf(x.i)} U$S/ha<br>Labores: ${nf(x.l)} U$S/ha<br>Total: ${nf(x.i+x.l)} de ${nf(ref)} presupuestado<br>${nf(x.h)} ha"><div class="n">${esc(x.c.replace(/\s*26-27$/,''))}<small>${nf(x.h,0)} ha</small></div><div class="bars"><div class="bl"><span class="stk" style="width:calc(${wi+wl}% - ${(wi+wl)*0.7}px)"><i style="flex:${x.i||0.0001};background:var(--s1)"></i><i style="flex:${x.l||0.0001};background:var(--s3)"></i></span><span class="num">${nf(x.i+x.l)}</span></div>${ref?`<div class="ref" style="left:calc(${ref/mx*100}% - ${ref/mx*70}px)"></div>`:''}</div></div>`}).join('');
 }
 /* Detalle */
