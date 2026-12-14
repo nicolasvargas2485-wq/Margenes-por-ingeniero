@@ -117,11 +117,11 @@ th{font-size:12px;font-weight:600;color:var(--mut);text-align:right;padding:10px
 th:first-child{text-align:left;border-radius:8px 0 0 8px}th:last-child{border-radius:0 8px 8px 0}
 td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td:first-child{text-align:left;white-space:normal}
-#rt tr.rb td{font-weight:500}
-#rt tr.rb td:first-child{cursor:pointer}
-#rt tr.sub td{font-size:13px;color:var(--mut);background:color-mix(in srgb,var(--soft) 45%,transparent)}
-#rt tr.sub td:first-child{padding-left:34px}
-#rt tr.tot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0;font-size:15px}
+#rt tr.rb td,#rp tr.rb td{font-weight:500}
+#rt tr.rb td:first-child,#rp tr.rb td:first-child{cursor:pointer}
+#rt tr.sub td,#rp tr.sub td{font-size:13px;color:var(--mut);background:color-mix(in srgb,var(--soft) 45%,transparent)}
+#rt tr.sub td:first-child,#rp tr.sub td:first-child{padding-left:34px}
+#rt tr.tot td,#rp tr.tot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0;font-size:15px}
 .car{display:inline-block;width:16px;color:var(--mut);transition:transform .15s}
 tr.open .car{transform:rotate(90deg)}
 .tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:1px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--real)}
@@ -129,7 +129,7 @@ tr.open .car{transform:rotate(90deg)}
 .dv .b{width:110px;height:8px;display:flex;justify-content:flex-start}
 .dv .b i{height:8px;border-radius:4px}
 .ex{display:inline-block;min-width:44px}
-@media(max-width:760px){.hide-m{display:none}.dv .b{display:none}#rt td,#rt th{padding:9px 6px;font-size:13px}#rt tr.sub td:first-child{padding-left:20px}#rt td:first-child{min-width:0;overflow-wrap:anywhere}#rt .tag{display:none}.show-m{display:inline!important}#rt{font-size:13px}}
+@media(max-width:760px){.hide-m{display:none}.dv .b{display:none}#rt td,#rt th,#rp td,#rp th{padding:9px 6px;font-size:13px}#rt tr.sub td:first-child,#rp tr.sub td:first-child{padding-left:20px}#rt td:first-child,#rp td:first-child{min-width:0;overflow-wrap:anywhere}#rt .tag,#rp .tag{display:none}.show-m{display:inline!important}#rt,#rp{font-size:13px}}
 .show-m{display:none}
 @media(max-width:460px){.hide-s{display:none}.wrap{padding:0 12px}.card{padding:14px}}
 </style>
@@ -139,6 +139,13 @@ tr.open .car{transform:rotate(90deg)}
    <div class="seg" role="group" aria-label="Unidad"><button class="tb on" data-u="ha">U$S/ha</button><button class="tb" data-u="tot">U$S totales</button></div>
   </div>
   <div class="scroll"><table id="rt"><thead><tr><th>Rubro</th><th>Real</th><th><span class="hide-m">Presupuesto</span><span class="show-m">Presup.</span></th><th>Desvío</th><th class="hide-m">Desvío %</th><th class="hide-s">Ejec.</th></tr></thead><tbody></tbody></table></div>
+ </section>
+ <section class="card" id="rpCard" hidden>
+  <div class="ch">
+   <div><h2>Costos REALES + Presupuesto</h2><p id="rpSub"></p></div>
+   <div class="seg" role="group" aria-label="Unidad"><button class="tb on" data-u="ha">U$S/ha</button><button class="tb" data-u="tot">U$S totales</button></div>
+  </div>
+  <div class="scroll"><table id="rp"><thead><tr><th>Rubro</th><th><span class="hide-m">Real + Presupuesto</span><span class="show-m">Real+Pres.</span></th><th><span class="hide-m">Presupuesto</span><span class="show-m">Presup.</span></th><th>Desvío</th><th class="hide-m">Desvío %</th><th class="hide-s">% del presup.</th></tr></thead><tbody></tbody></table></div>
  </section>
 
 <style>
@@ -227,6 +234,7 @@ footer li{margin:4px 0}
    <li><b>U$S/ha de un campo o selección</b>: U$S reales ÷ hectáreas sembradas (suma de <i>HAS TRABAJADAS</i> de las labores de siembra). Si un campo aún no tiene siembra cargada se usan las HAS de la hoja Insumos y se avisa.</li>
    <li><b>U$S/ha de cada labor</b> (gráfico y detalle de labores): U$S de esa labor ÷ hectáreas trabajadas en esa misma labor. Excepción: <b>Carretón</b> y <b>Arreglo de caminos</b> se dividen por las hectáreas totales (sembradas) de los campos seleccionados; en el detalle, por las hectáreas totales de su campo.</li>
    <li><b>Resto de los rubros</b> (arrendamiento, semilla, cosecha, varios, estructura, flete trilla) e ingresos: valores U$S/ha del Margen, iguales para todos los campos. Los U$S totales se calculan × hectáreas seleccionadas.</li>
+   <li><b>Costos REALES + Presupuesto</b>: columna F del Margen (Real + Presupuesto U$S/ha). Donde esa columna está vacía para un subrubro que sale de las planillas (tipos de insumo, labores, carretón, arreglo de caminos) se usa el real de la planilla. Los U$S totales se calculan × hectáreas seleccionadas.</li>
    <li><b>Rinde de indiferencia</b>: costos U$S/ha ÷ (ingresos U$S/ha ÷ rinde estimado qq/ha).</li>
   </ul>
  </details>
@@ -334,14 +342,15 @@ function parseMargen(t){
  const M={ha:0,ingHa:0,ingPre:0,rinde:0,rinde2:0,rubros:[]};let cur=null,done=false;
  for(const r of rows){
   const lab=cTxt(r[0]).trim();if(!lab)continue;const n=norm(lab);
-  const row={lab,rHa:cNum(r[1]),pHa:cNum(r[2]),rVacio:!r[1]||r[1].v==null||/^\s*-?\s*$/.test(String(r[1].f??r[1].v??''))};
+  const row={lab,rHa:cNum(r[1]),pHa:cNum(r[2]),fHa:cNum(r[5]),fV:!r[5]||r[5].v==null||String(r[5].f??r[5].v).trim()===''};
+  if(r[5]&&r[5].v!=null)M.hasF=true;
   if(done)continue;
   if(n.startsWith('HAS POR MODULO')){M.ha=row.rHa;continue}
   if(n.startsWith('INGRESOS')){M.ingHa=row.rHa;M.ingPre=row.pHa;continue}
   if(n.startsWith('RINDE ESTIMADO')){M.rinde=row.rHa;M.rinde2=row.pHa;continue}
   if(n.startsWith('TOTAL EGRESOS')){done=true;continue}
   const rb=RUBROS.find(x=>x.m(n));
-  if(rb){cur={...rb,lab,rHa:row.rHa,pHa:row.pHa,subs:[]};M.rubros.push(cur);continue}
+  if(rb){cur={...rb,lab,rHa:row.rHa,pHa:row.pHa,fHa:row.fHa,fV:row.fV,subs:[]};M.rubros.push(cur);continue}
   if(cur)cur.subs.push(row);
  }
  const falt=RUBROS.filter(r=>!M.rubros.find(x=>x.k===r.k)).map(r=>r.n);
@@ -370,7 +379,7 @@ function parseLab(t){
 }
 
 /* ===== Estado ===== */
-let D=null,sel=new Set(),unit='ha',dview='ins',sortK=null,sortAsc=false,q='',lim=60;const opened=new Set();
+let opened2=new Set(),D=null,sel=new Set(),unit='ha',dview='ins',sortK=null,sortAsc=false,q='',lim=60;const opened=new Set();
 let selSaved=null;try{selSaved=JSON.parse(localStorage.getItem('mp-sel')||'null')}catch(e){}
 
 async function load(){
@@ -412,30 +421,32 @@ function calc(){
   if(r.k==='INSUMOS'){
    computed=true;const used=new Set();
    r.subs.forEach(s=>{
-    if(INS_COMUNES.some(x=>same(x,s.lab)))subs.push({lab:s.lab,rHa:s.rHa,pHa:s.pHa,com:1});
+    if(INS_COMUNES.some(x=>same(x,s.lab)))subs.push({lab:s.lab,rHa:s.rHa,pHa:s.pHa,m:s,com:1});
     else{const tk=Object.keys(insT).filter(t=>same(t,s.lab));tk.forEach(t=>used.add(t));
-     subs.push({lab:s.lab,rHa:ph(tk.reduce((a,t)=>a+insT[t],0)),pHa:s.pHa,calc:1})}
+     subs.push({lab:s.lab,rHa:ph(tk.reduce((a,t)=>a+insT[t],0)),pHa:s.pHa,m:s,calc:1})}
    });
    Object.keys(insT).filter(t=>!used.has(t)&&insT[t]).forEach(t=>subs.push({lab:t==='SIN TIPO'?'Sin tipo asignado':t,rHa:ph(insT[t]),pHa:0,calc:1,warn:1}));
   }else if(r.k==='LABORES'){
    computed=true;const used=new Set();
    r.subs.forEach(s=>{const tk=Object.keys(labT).filter(t=>same(t,s.lab));tk.forEach(t=>used.add(t));
-    subs.push({lab:s.lab,rHa:ph(tk.reduce((a,t)=>a+labT[t],0)),pHa:s.pHa,calc:1})});
+    subs.push({lab:s.lab,rHa:ph(tk.reduce((a,t)=>a+labT[t],0)),pHa:s.pHa,m:s,calc:1})});
    Object.keys(labT).filter(t=>!used.has(t)&&labT[t]).forEach(t=>subs.push({lab:t==='SIN ASIGNAR'?'Labores sin asignar':t,rHa:ph(labT[t]),pHa:0,calc:1,warn:1}));
   }else if(r.k==='VARIOS'){
    computed=true;
    r.subs.forEach(s=>{const tk=Object.keys(varT).filter(t=>same(t,s.lab));
-    if(['CARRETONES','ARREGLO CAMINOS'].some(x=>same(x,s.lab)))subs.push({lab:s.lab,rHa:ph(tk.reduce((a,t)=>a+varT[t],0)),pHa:s.pHa,calc:1});
-    else subs.push({lab:s.lab,rHa:s.rHa,pHa:s.pHa,com:1})});
-  }else r.subs.forEach(s=>subs.push({lab:s.lab,rHa:s.rHa,pHa:s.pHa,com:1}));
+    if(['CARRETONES','ARREGLO CAMINOS'].some(x=>same(x,s.lab)))subs.push({lab:s.lab,rHa:ph(tk.reduce((a,t)=>a+varT[t],0)),pHa:s.pHa,m:s,calc:1});
+    else subs.push({lab:s.lab,rHa:s.rHa,pHa:s.pHa,m:s,com:1})});
+  }else r.subs.forEach(s=>subs.push({lab:s.lab,rHa:s.rHa,pHa:s.pHa,m:s,com:1}));
+  subs.forEach(x=>x.fHa=x.m?(x.m.fV?(x.calc?x.rHa:0):x.m.fHa):x.rHa);
   const rHa=computed?subs.reduce((a,s)=>a+s.rHa,0):r.rHa;
+  const fHa=computed||r.fV?subs.reduce((a,s)=>a+s.fHa,0):r.fHa;
   const pHa=r.pHa||subs.reduce((a,s)=>a+s.pHa,0);
-  return {k:r.k,n:r.n,rHa,pHa,subs,calc:computed};
+  return {k:r.k,n:r.n,rHa,pHa,fHa,subs,calc:computed};
  });
- const rTot=rubros.reduce((a,r)=>a+r.rHa,0),pTot=rubros.reduce((a,r)=>a+r.pHa,0);
+ const rTot=rubros.reduce((a,r)=>a+r.rHa,0),fTot=rubros.reduce((a,r)=>a+r.fHa,0),pTot=rubros.reduce((a,r)=>a+r.pHa,0);
  const g=k=>rubros.find(r=>r.k===k)||{rHa:0,pHa:0,subs:[]};
  const insR=Object.values(insT).reduce((a,b)=>a+b,0),labR=lab.filter(l=>S(l.campo)&&(!l.map||l.map.rub==='LABORES')).reduce((a,l)=>a+l.usd,0);
- return {has,rubros,rTot,pTot,insT,insR,labR,ph,g,ingHa:M.ingHa,ingPre:M.ingPre||M.ingHa,rinde:M.rinde,rinde2:M.rinde2||M.rinde};
+ return {has,rubros,rTot,fTot,hasF:M.hasF,pTot,insT,insR,labR,ph,g,ingHa:M.ingHa,ingPre:M.ingPre||M.ingHa,rinde:M.rinde,rinde2:M.rinde2||M.rinde};
 }
 
 /* ===== Render ===== */
@@ -484,20 +495,26 @@ function devCell(d,max){
  return `<div class="dv"><span class="b"><i style="width:${w}%;background:${d>0?'var(--bad)':'var(--good)'}"></i></span><span class="${d>0?'up':d<0?'dn':''}">${sgn(d)}</span></div>`;
 }
 function renderRubros(C){
- const m=unit==='ha'?1:C.has,u=unit==='ha'?'U$S/ha':'U$S';
+ const u=unit==='ha'?'U$S/ha':'U$S totales';
  $('#rtSub').textContent=`${u} · desvío positivo = gasto por encima del presupuesto · tocá un rubro para ver el detalle`;
- const d=unit==='ha'?1:0;
- const mx=Math.max(1,...C.rubros.map(r=>Math.abs(r.rHa-r.pHa)*m));
+ $('#rpSub').textContent=`${u} · lo ya gastado (real) más el presupuesto de lo que falta, según las columnas F y G del Margen · desvío contra el presupuesto`;
+ $('#rpCard').hidden=!C.hasF;
+ $('#rt tbody').innerHTML=tableHTML(C,'rHa','rTot',opened,'Total costos');
+ if(C.hasF)$('#rp tbody').innerHTML=tableHTML(C,'fHa','fTot',opened2,'Total costos');
+}
+function tableHTML(C,f,ft,op,tl){
+ const m=unit==='ha'?1:C.has,d=unit==='ha'?1:0;
+ const mx=Math.max(1,...C.rubros.map(r=>Math.abs(r[f]-r.pHa)*m));
  const row=(lab,r,p,cls,extra='')=>{const dv=(r-p)*m;return `<tr class="${cls}">${'<td>'+lab+extra+'</td>'}<td>${nf(r*m,d)}</td><td>${nf(p*m,d)}</td><td>${devCell(dv,mx)}</td><td class="hide-m ${dv>0?'up':dv<0?'dn':''}">${p?sgn((r-p)/p*100)+'%':'—'}</td><td class="hide-s"><span class="ex">${p?nf(r/p*100,0)+'%':'—'}</span></td></tr>`};
  let h='';
  C.rubros.forEach(r=>{
-  const op=opened.has(r.k);
-  h+=row(`<span class="car">›</span>${esc(r.n)}`,r.rHa,r.pHa,'rb'+(op?' open':''),r.calc?'<span class="tag">planilla</span>':'').replace('<tr ','<tr data-k="'+r.k+'" ');
-  if(op)r.subs.forEach(s=>{h+=row(esc(cap(s.lab)).replace(/\//g,'/\u200b')+(s.calc?' <span class="tag">'+(s.warn?'revisar':'real')+'</span>':''),s.rHa,s.pHa,'sub')});
+  const o=op.has(r.k);
+  h+=row(`<span class="car">›</span>${esc(r.n)}`,r[f],r.pHa,'rb'+(o?' open':''),r.calc?'<span class="tag">planilla</span>':'').replace('<tr ','<tr data-k="'+r.k+'" ');
+  if(o)r.subs.forEach(s=>{const fromPl=s.calc&&(f==='rHa'||!s.m||s.m.fV);h+=row(esc(cap(s.lab)).replace(/\//g,'/\u200b')+(fromPl?' <span class="tag">'+(s.warn?'revisar':'real')+'</span>':''),s[f],s.pHa,'sub')});
  });
- h+=row('Total costos',C.rTot,C.pTot,'tot');
- h+=`<tr class="sub"><td>Margen (ingresos ${nf(C.ingHa*m,d)} − costos)</td><td>${nf((C.ingHa-C.rTot)*m,d)}</td><td>${nf((C.ingPre-C.pTot)*m,d)}</td><td></td><td class="hide-m"></td><td class="hide-s"></td></tr>`;
- $('#rt tbody').innerHTML=h;
+ h+=row(tl,C[ft],C.pTot,'tot');
+ h+=`<tr class="sub"><td>Margen (ingresos ${nf(C.ingHa*m,d)} − costos)</td><td>${nf((C.ingHa-C[ft])*m,d)}</td><td>${nf((C.ingPre-C.pTot)*m,d)}</td><td></td><td class="hide-m"></td><td class="hide-s"></td></tr>`;
+ return h;
 }
 const cap=s=>{const t=String(s);return t===t.toUpperCase()?t.charAt(0)+t.slice(1).toLowerCase():t};
 function pair(name,r,p,max,sub=''){
@@ -561,9 +578,10 @@ $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const c=b
 $('#fAll').onclick=()=>{sel=new Set(D?D.campos:[]);render()};
 $('#fNone').onclick=()=>{sel=new Set();render()};
 $('#bRef').onclick=load;
-document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{unit=b.dataset.u;document.querySelectorAll('[data-u]').forEach(x=>x.classList.toggle('on',x===b));render()});
+document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{unit=b.dataset.u;document.querySelectorAll('[data-u]').forEach(x=>x.classList.toggle('on',x.dataset.u===unit));render()});
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{dview=b.dataset.d;sortK=null;lim=60;document.querySelectorAll('[data-d]').forEach(x=>x.classList.toggle('on',x===b));renderDetail()});
-$('#rt').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(!tr)return;const k=tr.dataset.k;opened.has(k)?opened.delete(k):opened.add(k);renderRubros(calc())};
+const tog=o=>e=>{const tr=e.target.closest('tr[data-k]');if(!tr)return;const k=tr.dataset.k;o.has(k)?o.delete(k):o.add(k);renderRubros(calc())};
+$('#rt').onclick=tog(opened);$('#rp').onclick=tog(opened2);
 $('#dt').onclick=e=>{const th=e.target.closest('th[data-s]');if(!th)return;const k=th.dataset.s;if(sortK===k)sortAsc=!sortAsc;else{sortK=k;sortAsc=false}renderDetail()};
 $('#q').oninput=e=>{q=e.target.value;lim=60;renderDetail()};
 $('#more').onclick=e=>{if(e.target.id==='bMore'){lim+=200;renderDetail()}};
