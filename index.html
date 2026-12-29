@@ -184,7 +184,7 @@ tr.open .car{transform:rotate(90deg)}
 
  <div class="grid2">
   <section class="card">
-   <div class="ch"><div><h2>Labores realizadas</h2><p>U$S/ha de cada labor sobre sus hectáreas trabajadas · carretón y arreglo de caminos sobre hectáreas totales</p></div></div>
+   <div class="ch"><div><h2>Labores realizadas</h2><p>U$S/ha de cada labor sobre sus hectáreas trabajadas · carretón y arreglo de caminos prorrateados por hectárea entre todos los campos</p></div></div>
    <div id="cLab"></div>
   </section>
   <section class="card">
@@ -232,10 +232,10 @@ footer li{margin:4px 0}
    <li><b>Insumos agrícolas reales</b>: suma de la columna <i>Total</i> de la hoja Insumos, agrupada por <i>Tipo</i>. Servicio de logística y flete AQ se toman del Margen.</li>
    <li><b>Labores reales</b>: columna <i>TOTALU$S</i> de la hoja Labores. 1.x Pulverización → Pulverizaciones · 2.x Siembra → Siembra · 4.x Doble acción y 5.x Paratill → Labores primarias · 8.1 Arreglo de caminos y 10.x Carretón → rubro Varios. Códigos no previstos se muestran como "sin asignar" y con aviso.</li>
    <li><b>U$S/ha de un campo o selección</b>: U$S reales ÷ hectáreas sembradas (suma de <i>HAS TRABAJADAS</i> de las labores de siembra). Si un campo aún no tiene siembra cargada se usan las HAS de la hoja Insumos y se avisa.</li>
-   <li><b>U$S/ha de cada labor</b> (gráfico y detalle de labores): U$S de esa labor ÷ hectáreas trabajadas en esa misma labor. Excepción: <b>Carretón</b> y <b>Arreglo de caminos</b> se dividen por las hectáreas totales (sembradas) de los campos seleccionados; en el detalle, por las hectáreas totales de su campo.</li>
+   <li><b>U$S/ha de cada labor</b> (gráfico y detalle de labores): U$S de esa labor ÷ hectáreas trabajadas en esa misma labor. Excepción: <b>Carretón</b> y <b>Arreglo de caminos</b> no se imputan al campo donde están cargados: su costo total se prorratea entre todos los campos según sus hectáreas sembradas. Así el U$S/ha es el mismo para cualquier campo (U$S totales ÷ hectáreas de todos los campos), y al filtrar cada campo recibe su parte (U$S/ha × sus hectáreas). En el detalle figuran como "Prorrateado" con el importe que corresponde a la selección.</li>
    <li><b>Resto de los rubros</b> (arrendamiento, semilla, cosecha, varios, estructura, flete trilla) e ingresos: valores U$S/ha del Margen, iguales para todos los campos. Los U$S totales se calculan × hectáreas seleccionadas.</li>
    <li><b>Costos REALES + Presupuesto</b>: columna F del Margen (Real + Presupuesto U$S/ha). Donde esa columna está vacía para un subrubro que sale de las planillas (tipos de insumo, labores, carretón, arreglo de caminos) se usa el real de la planilla. Los U$S totales se calculan × hectáreas seleccionadas.</li>
-   <li><b>Rinde de indiferencia</b>: costos U$S/ha ÷ (ingresos U$S/ha ÷ rinde estimado qq/ha).</li>
+   <li><b>Rinde de indiferencia (qq caja)</b>: costos U$S/ha ÷ (ingresos U$S/ha ÷ rinde estimado en qq caja/ha).</li>
   </ul>
  </details>
 </footer>
@@ -245,7 +245,7 @@ footer li{margin:4px 0}
 {
 /* ===== CONFIGURACIÓN: si cambian los nombres de las hojas, editar acá ===== */
 const CFG={
- id:'1tnOH3yYVnlLB93_DAyfYMRIGhWbCBFzuF9Bfxj0W89o',
+ id:'14ibs2njUBKApL2xLLtyEVecDXgM2WsbhRrY8ybONBvs',
  hojas:{margen:'Margen',insumos:'Insumos 27 nov',labores:'Labores 30 nov'},
  refrescoMin:5
 };
@@ -313,6 +313,7 @@ function pnum(s){
  else if((s.match(/\./g)||[]).length>1||/^\d{1,3}\.\d{3}$/.test(s))s=s.replace(/\./g,'');
  const v=parseFloat(s);return isFinite(v)?(neg?-v:v):0;
 }
+const isErr=c=>!!c&&/^#(REF|N\/A|VALUE|DIV|NAME|ERROR|NUM|NULL)/i.test(String(c.f??c.v??'').trim());
 const cNum=c=>!c?0:typeof c.v==='number'?c.v:pnum(c.f??c.v);
 const cTxt=c=>!c||c.v==null?(c&&c.f?String(c.f):''):typeof c.v==='string'?c.v:(c.f??String(c.v));
 function cDate(c){
@@ -361,7 +362,8 @@ function parseIns(t){
  const I={f:colIdx(cols,['FECHA']),p:colIdx(cols,['PRODUCTO'],1),s:colIdx(cols,['SALIDA']),c:colIdx(cols,['CAMPO'],1),h:colIdx(cols,['HAS']),
   pu:colIdx(cols,['Precio unitario','PRECIO']),tot:colIdx(cols,['Total'],1),ti:colIdx(cols,['Tipo'],1),o:colIdx(cols,['ORDEN APLICACION'])};
  return rows.map(r=>({fecha:cDate(r[I.f]),prod:cTxt(r[I.p]).trim(),sal:cNum(r[I.s]),campo:norm(cTxt(r[I.c])),has:cNum(r[I.h]),
-  pu:I.pu>=0?cNum(r[I.pu]):0,tot:cNum(r[I.tot]),tipo:norm(cTxt(r[I.ti]))||'SIN TIPO',orden:I.o>=0?cTxt(r[I.o]):''}))
+  pu:I.pu>=0?cNum(r[I.pu]):0,tot:isErr(r[I.tot])?0:cNum(r[I.tot]),tipo:isErr(r[I.ti])?'SIN TIPO':(norm(cTxt(r[I.ti]))||'SIN TIPO'),orden:I.o>=0?cTxt(r[I.o]):'',
+  err:[I.pu,I.tot,I.ti].some(i=>i>=0&&isErr(r[i]))}))
   .filter(x=>x.campo&&x.prod);
 }
 function parseLab(t){
@@ -370,11 +372,11 @@ function parseLab(t){
   h:colIdx(cols,['HAS TRABAJADAS'],1),f:colIdx(cols,['FECHA_LABOR','FECHA LABOR']),u:colIdx(cols,['TOTALU$S','TOTAL U$S'],1),
   ps:colIdx(cols,['TOTAL$']),tc:colIdx(cols,['T.C.','TC']),loc:colIdx(cols,['LOCALIDAD'])};
  return rows.map(r=>{
-  let usd=cNum(r[I.u]);const ps=I.ps>=0?cNum(r[I.ps]):0,tc=I.tc>=0?cNum(r[I.tc]):0;
+  let usd=isErr(r[I.u])?0:cNum(r[I.u]);const ps=I.ps>=0?cNum(r[I.ps]):0,tc=I.tc>=0?cNum(r[I.tc]):0;
   if(!usd&&ps&&tc)usd=ps/tc;
   const labor=cTxt(r[I.l]).trim();const mp=MAP_LAB.find(m=>m.re.test(labor));
   return {campo:norm(cTxt(r[I.c])),labor,cont:I.ct>=0?cTxt(r[I.ct]):'',lote:I.lo>=0?cTxt(r[I.lo]):'',has:cNum(r[I.h]),fecha:I.f>=0?cDate(r[I.f]):null,usd,
-   loc:I.loc>=0?cTxt(r[I.loc]):'',map:mp||null};
+   loc:I.loc>=0?cTxt(r[I.loc]):'',map:mp||null,err:[I.u,I.h].some(i=>isErr(r[i]))};
  }).filter(x=>x.campo&&x.labor);
 }
 
@@ -392,7 +394,7 @@ async function load(){
   lab.forEach(l=>{if(l.map&&l.map.siembra)hasS[l.campo]=(hasS[l.campo]||0)+l.has});
   ins.forEach(i=>{hasI[i.campo]=Math.max(hasI[i.campo]||0,i.has)});
   const hasC={},fb=[];campos.forEach(c=>{if(hasS[c]>0)hasC[c]=hasS[c];else{hasC[c]=hasI[c]||0;fb.push(c)}});
-  const first=!D;D={M,falt,ins,lab,campos,hasC,fb,t:new Date()};
+  const first=!D;D={M,falt,ins,lab,campos,hasC,fb,t:new Date(),hasAll:campos.reduce((a,c)=>a+(hasC[c]||0),0)};
   if(first){const ok=selSaved&&selSaved.filter(c=>campos.includes(c));sel=new Set(ok&&ok.length?ok:campos)}
   else campos.forEach(c=>{if(!D.prev||!D.prev.includes(c))sel.add(c)});
   D.prev=campos;
@@ -411,7 +413,9 @@ function calc(){
  const has=[...sel].reduce((a,c)=>a+(hasC[c]||0),0);
  const insT={},labT={},varT={},labAll={};
  ins.filter(i=>S(i.campo)).forEach(i=>{insT[i.tipo]=(insT[i.tipo]||0)+i.tot});
- lab.filter(l=>S(l.campo)).forEach(l=>{
+ lab.forEach(l=>{
+  if(l.map&&l.map.haTot){varT[l.map.sub]=(varT[l.map.sub]||0)+l.usd*(D.hasAll?has/D.hasAll:0);return}
+  if(!S(l.campo))return;
   if(!l.map){labT['SIN ASIGNAR']=(labT['SIN ASIGNAR']||0)+l.usd;return}
   const T=l.map.rub==='VARIOS'?varT:labT;T[l.map.sub]=(T[l.map.sub]||0)+l.usd;
  });
@@ -469,9 +473,12 @@ function renderMsgs(C){
  if(sa.length)w.push(`Hay labores sin imputación definida (se muestran como "Labores sin asignar"): ${sa.map(esc).join(', ')}. Indicá a qué subrubro corresponden.`);
  const fb=D.fb.filter(c=>sel.has(c));
  if(fb.length)w.push(`Sin siembra cargada en Labores, se usaron las HAS de Insumos para: ${fb.map(c=>esc(c.replace(/\s*26-27$/,''))).join(', ')}.`);
- const st=D.ins.filter(i=>sel.has(i.campo)&&!i.tot&&i.sal).length;
+ const st=D.ins.filter(i=>sel.has(i.campo)&&!i.tot&&i.sal&&!i.err).length;
  if(st)w.push(`${st} aplicaciones de insumos todavía no tienen precio cargado (Total vacío), por eso no suman costo.`);
- $('#msgs').innerHTML=w.length?`<div class="msg w"><ul>${w.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'';
+ const ei=D.ins.filter(i=>i.err).length,el=D.lab.filter(l=>l.err).length,ee=[];
+ if(ei)ee.push(`${ei} de ${D.ins.length} filas de la hoja <b>${esc(CFG.hojas.insumos)}</b> tienen errores de fórmula (#REF!) en Precio unitario, Total o Tipo. Esos insumos no suman costo hasta que se corrija la planilla.`);
+ if(el)ee.push(`${el} filas de la hoja <b>${esc(CFG.hojas.labores)}</b> tienen errores de fórmula en HAS TRABAJADAS o TOTALU$S y no suman costo.`);
+ $('#msgs').innerHTML=(ee.length?`<div class="msg e"><ul>${ee.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'')+(w.length?`<div class="msg w"><ul>${w.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'');
 }
 function kpi(l,v,u,s,cls='',meter){return `<div class="kpi ${cls}"><div class="l">${l}</div><div class="v num">${v}<u>${u}</u></div><div class="s">${s}</div>${meter!=null?`<div class="meter"><i style="width:${Math.min(100,Math.max(0,meter))}%"></i></div>`:''}</div>`}
 function renderKpis(C){
@@ -486,7 +493,7 @@ function renderKpis(C){
   kpi('Ejecución del presupuesto',nf(ej,0),'%',`U$S ${n0(C.rTot*C.has)} de ${n0(C.pTot*C.has)}`),
   kpi('Insumos + labores',n0(ilR),'U$S/ha',`${nf(ilP?ilR/ilP*100:0,0)}% de ${n0(ilP)} presupuestado`,'',ilP?ilR/ilP*100:0),
   kpi('Ingresos',n0(C.ingHa),'U$S/ha',`Rinde ${nf(C.rinde)} qq/ha · U$S ${n0(C.ingHa*C.has)}`),
-  kpi('Rinde de indiferencia',nf(pq?C.rTot/pq:0),'qq/ha',`Presupuesto ${nf(pq2?C.pTot/pq2:0)} qq/ha`),
+  kpi('Rinde de indiferencia (qq caja)',nf(pq?C.rTot/pq:0),'qq caja/ha',`Presupuesto ${nf(pq2?C.pTot/pq2:0)} qq caja/ha`),
   kpi('Hectáreas sembradas',n0(C.has),'ha',`${sel.size} de ${D.campos.length} campos`)
  ].join('');
 }
@@ -534,12 +541,14 @@ function renderCTip(C){
 }
 function renderCLab(C){
  const g={};
- D.lab.filter(l=>sel.has(l.campo)).forEach(l=>{const k=l.labor;g[k]=g[k]||{usd:0,has:0,n:0,campos:new Set(),tot:!!(l.map&&l.map.haTot)};g[k].usd+=l.usd;g[k].has+=l.has;g[k].n++;g[k].campos.add(l.campo)});
+ if(!sel.size){$('#cLab').innerHTML='<div class="empty">Sin campos seleccionados</div>';return}
+ const fr=D.hasAll?C.has/D.hasAll:0;
+ D.lab.forEach(l=>{const pr=!!(l.map&&l.map.haTot);if(!pr&&!sel.has(l.campo))return;const k=l.labor;g[k]=g[k]||{usd:0,has:0,n:0,campos:new Set(),tot:pr};g[k].usd+=l.usd*(pr?fr:1);g[k].has+=l.has;g[k].n++;g[k].campos.add(l.campo)});
  const L=Object.entries(g).map(([k,v])=>{const den=v.tot?C.has:v.has;return {k,...v,den,ha:den?v.usd/den:0}}).sort((a,b)=>b.usd-a.usd);
  if(!L.length){$('#cLab').innerHTML='<div class="empty">Sin labores para la selección</div>';return}
  const mx=Math.max(1,...L.map(x=>x.ha));
  $('#cLab').innerHTML=L.map(x=>{const w=x.ha/mx*100;const nm=x.k.replace(/^[\d.]+\s*/,'');
-  return `<div class="br" data-tip="<b>${e2(x.k)}</b><br>${nf(x.ha)} U$S/ha ${x.tot?'sobre '+nf(x.den,0)+' ha totales':'trabajada'}<br>${nf(x.has)} ha trabajadas · ${x.n} registros<br>U$S ${n0(x.usd)} · ${x.campos.size} campos"><div class="n">${esc(cap(nm))}<small>${x.tot?'sobre '+nf(x.den,0)+' ha totales':nf(x.has,0)+' ha trabajadas'} · U$S ${n0(x.usd)}</small></div><div class="bars"><div class="bl"><i style="width:calc(${w}% - ${w*0.6}px);background:var(--s3)"></i><span class="num">${nf(x.ha)}<span class="hide-m"> U$S/ha</span></span></div></div></div>`}).join('');
+  return `<div class="br" data-tip="<b>${e2(x.k)}</b><br>${nf(x.ha)} U$S/ha ${x.tot?'prorrateado sobre '+nf(D.hasAll,0)+' ha de todos los campos':'trabajada'}<br>${x.tot?'Imputado a la selección ('+nf(C.has,0)+' ha)':nf(x.has)+' ha trabajadas · '+x.n+' registros'}<br>U$S ${n0(x.usd)}${x.tot?'':' · '+x.campos.size+' campos'}"><div class="n">${esc(cap(nm))}<small>${x.tot?'prorrateado por ha':nf(x.has,0)+' ha trabajadas'} · U$S ${n0(x.usd)}</small></div><div class="bars"><div class="bl"><i style="width:calc(${w}% - ${w*0.6}px);background:var(--s3)"></i><span class="num">${nf(x.ha)}<span class="hide-m"> U$S/ha</span></span></div></div></div>`}).join('');
 }
 function renderCCampo(C){
  const il=C.g('INSUMOS'),lb=C.g('LABORES');
@@ -560,12 +569,12 @@ const DCOLS={
 };
 function renderDetail(){
  const cols=DCOLS[dview];
- let R=(dview==='ins'?D.ins.map(x=>({...x,uha:x.has?x.tot/x.has:0})):D.lab.map(x=>{const den=x.map&&x.map.haTot?(D.hasC[x.campo]||0):x.has;return {...x,uha:den?x.usd/den:0}})).filter(x=>sel.has(x.campo));
+ let R=(dview==='ins'?D.ins.map(x=>({...x,uha:x.has?x.tot/x.has:0})):D.lab.map(x=>{if(x.map&&x.map.haTot){const fr=D.hasAll?[...sel].reduce((a,c)=>a+(D.hasC[c]||0),0)/D.hasAll:0;return {...x,pr:1,usdOrig:x.usd,usd:x.usd*fr,uha:D.hasAll?x.usd/D.hasAll:0}}return {...x,uha:x.has?x.usd/x.has:0}})).filter(x=>sel.size&&(x.pr||sel.has(x.campo)));
  if(q){const k=norm(q);R=R.filter(x=>cols.some(([c,,t])=>t==='t'&&norm(x[c]).includes(k)))}
  if(sortK){const t=cols.find(c=>c[0]===sortK)[2];R.sort((a,b)=>{let A=a[sortK],B=b[sortK];if(t==='d'){A=A?+A:0;B=B?+B:0}const r=t==='t'?String(A).localeCompare(String(B)):A-B;return sortAsc?r:-r})}
  $('#dt thead').innerHTML='<tr>'+cols.map(([c,n,t])=>`<th data-s="${c}" class="${t!=='n'?'t':''}${sortK===c?' s'+(sortAsc?' asc':''):''}">${n}</th>`).join('')+'</tr>';
  const f=(x,[c,,t])=>t==='d'?fdate(x[c]):t==='n'?nf(x[c],c==='sal'||c==='has'?1:c==='pu'?2:1):esc(c==='campo'?x[c].replace(/\s*26-27$/,''):x[c]);
- $('#dt tbody').innerHTML=R.slice(0,lim).map(x=>'<tr>'+cols.map(c=>{let v=f(x,c);if(c[0]==='tot'&&!x.tot)v='<span class="pill np">sin precio</span>';if(c[0]==='tipo')v=`<span class="pill">${esc(cap(x.tipo))}</span>`;return `<td class="${c[2]!=='n'?'t':''}">${v}</td>`}).join('')+'</tr>').join('')||`<tr><td colspan="${cols.length}" class="t"><div class="empty">Sin registros</div></td></tr>`;
+ $('#dt tbody').innerHTML=R.slice(0,lim).map(x=>'<tr>'+cols.map(c=>{let v=f(x,c);if(c[0]==='tot'&&!x.tot)v='<span class="pill np">sin precio</span>';if(c[0]==='tipo')v=`<span class="pill">${esc(cap(x.tipo))}</span>`;if(c[0]==='campo'&&x.pr)v=`<span class="pill" title="Cargado en ${esc(x.campo)} · total U$S ${n0(x.usdOrig)}">Prorrateado</span>`;return `<td class="${c[2]!=='n'?'t':''}">${v}</td>`}).join('')+'</tr>').join('')||`<tr><td colspan="${cols.length}" class="t"><div class="empty">Sin registros</div></td></tr>`;
  const tu=R.reduce((a,x)=>a+(dview==='ins'?x.tot:x.usd),0);
  const th=dview==='lab'?R.reduce((a,x)=>a+x.has,0):null;
  $('#dt tfoot').innerHTML=R.length?'<tr>'+cols.map(([c],i)=>`<td class="${i<2?'t':''}">${i===0?'Total':c==='tot'||c==='usd'?nf(tu):c==='has'&&th!=null?nf(th):''}</td>`).join('')+'</tr>':'';
