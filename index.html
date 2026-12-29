@@ -242,7 +242,7 @@ footer li{margin:4px 0}
    <li><b>U$S/ha de cada labor</b> (gráfico y detalle de labores): U$S de esa labor ÷ hectáreas trabajadas en esa misma labor. Excepción: <b>Carretón</b> y <b>Arreglo de caminos</b> no se imputan al campo donde están cargados: su costo total se prorratea entre todos los campos según sus hectáreas sembradas. Así el U$S/ha es el mismo para cualquier campo (U$S totales ÷ hectáreas de todos los campos), y al filtrar cada campo recibe su parte (U$S/ha × sus hectáreas). En el detalle figuran como "Prorrateado" con el importe que corresponde a la selección.</li>
    <li><b>Resto de los rubros</b> (arrendamiento, semilla, cosecha, varios, estructura, flete trilla) e ingresos: valores U$S/ha del Margen, iguales para todos los campos. Los U$S totales se calculan × hectáreas seleccionadas.</li>
    <li><b>Costo REAL + Presupuesto</b>: columna F del Margen (Real + Presupuesto U$S/ha). Donde esa columna está vacía para un subrubro que sale de las planillas (tipos de insumo, labores, carretón, arreglo de caminos) se usa el real de la planilla. Los U$S totales se calculan × hectáreas seleccionadas.</li>
-   <li><b>Costo REAL + Presupuesto Ajustado</b>: columna H del Margen. En los subrubros que salen de las planillas (tipos de insumo, labores, carretón, arreglo de caminos) el valor es el real de la planilla + lo cargado en H como ajuste. En el resto de las filas se toma el valor de H tal cual; si H está vacía se usa el real.</li>
+   <li><b>Costo REAL + Presupuesto Ajustado</b>: en cada fila, real + lo cargado en la columna H del Margen (lo que falta agregar; vacío o "-" = 0). El real es la columna B del Margen, salvo en los subrubros que salen de las planillas (tipos de insumo, labores, carretón, arreglo de caminos), donde es el real de la planilla filtrado por campo. Cada rubro es la suma de sus subrubros.</li>
    <li><b>Rinde de indiferencia (qq caja)</b>: costos U$S/ha ÷ (ingresos U$S/ha ÷ rinde estimado en qq caja/ha).</li>
   </ul>
  </details>
@@ -452,8 +452,8 @@ function calc(){
   subs.forEach(x=>x.fHa=x.m?(x.m.fV?(x.calc?x.rHa:0):x.m.fHa):x.rHa);
   const rHa=computed?subs.reduce((a,s)=>a+s.rHa,0):r.rHa;
   const fHa=computed||r.fV?subs.reduce((a,s)=>a+s.fHa,0):r.fHa;
-  subs.forEach(x=>{if(!x.m){x.aHa=x.rHa;return}if(x.calc){x.adj=!x.m.hV&&x.m.hHa!==0;x.aHa=x.rHa+(x.m.hV?0:x.m.hHa)}else x.aHa=x.m.hV?x.rHa:x.m.hHa});
-  const aHa=computed||r.hV?subs.reduce((a,s)=>a+s.aHa,0):r.hHa;
+  subs.forEach(x=>{const h=x.m&&!x.m.hV?x.m.hHa:0;x.adj=h!==0;x.aHa=x.rHa+h});
+  const aHa=subs.length?subs.reduce((a,s)=>a+s.aHa,0):r.rHa+(r.hV?0:r.hHa);
   const pHa=r.pHa||subs.reduce((a,s)=>a+s.pHa,0);
   return {k:r.k,n:r.n,rHa,pHa,fHa,aHa,subs,calc:computed};
  });
@@ -530,7 +530,7 @@ function tableHTML(C,f,ft,op,tl){
  C.rubros.forEach(r=>{
   const o=op.has(r.k);
   h+=row(`<span class="car">›</span>${esc(r.n)}`,r[f],r.pHa,'rb'+(o?' open':''),r.calc?'<span class="tag">planilla</span>':'').replace('<tr ','<tr data-k="'+r.k+'" ');
-  if(o)r.subs.forEach(s=>{const fromPl=s.calc&&(f!=='fHa'||!s.m||s.m.fV);const tg=s.warn?'revisar':f==='aHa'&&s.adj?'real + ajuste':'real';h+=row(esc(cap(s.lab)).replace(/\//g,'/\u200b')+(fromPl?' <span class="tag">'+tg+'</span>':''),s[f],s.pHa,'sub')});
+  if(o)r.subs.forEach(s=>{const fromPl=s.calc&&(f!=='fHa'||!s.m||s.m.fV);const tg=s.warn?'revisar':f==='aHa'&&s.adj?(s.calc?'real + ajuste':'+ ajuste'):'real';h+=row(esc(cap(s.lab)).replace(/\//g,'/\u200b')+(fromPl||(f==='aHa'&&s.adj)?' <span class="tag">'+tg+'</span>':''),s[f],s.pHa,'sub')});
  });
  h+=row(tl,C[ft],C.pTot,'tot');
  h+=`<tr class="sub"><td>Margen (ingresos ${nf(C.ingHa*m,d)} − costos)</td><td>${nf((C.ingHa-C[ft])*m,d)}</td><td>${nf((C.ingPre-C.pTot)*m,d)}</td><td></td><td class="hide-m"></td><td class="hide-s"></td></tr>`;
