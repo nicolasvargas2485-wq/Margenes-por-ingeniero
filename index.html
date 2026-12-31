@@ -191,7 +191,7 @@ tr.open .car{transform:rotate(90deg)}
 
  <div class="grid2">
   <section class="card">
-   <div class="ch"><div><h2>Labores realizadas</h2><p>U$S/ha de cada labor sobre sus hectáreas trabajadas · carretón y arreglo de caminos prorrateados por hectárea entre todos los campos</p></div></div>
+   <div class="ch"><div><h2>Labores realizadas</h2><p>U$S/ha de cada labor sobre sus hectáreas trabajadas · carretón y arreglo de caminos prorrateados por hectárea entre todos los campos</p></div><div class="seg" role="group" aria-label="Agrupar siembras"><button class="tb on" data-sb="0">Por labor</button><button class="tb" data-sb="1">Siembras unificadas</button></div></div>
    <div id="cLab"></div>
   </section>
   <section class="card">
@@ -389,7 +389,7 @@ function parseLab(t){
 }
 
 /* ===== Estado ===== */
-let opened2=new Set(),opened3=new Set(),D=null,sel=new Set(),unit='ha',dview='ins',sortK=null,sortAsc=false,q='',lim=60;const opened=new Set();
+let unifSb=false,opened2=new Set(),opened3=new Set(),D=null,sel=new Set(),unit='ha',dview='ins',sortK=null,sortAsc=false,q='',lim=60;const opened=new Set();
 let selSaved=null;try{selSaved=JSON.parse(localStorage.getItem('mp-sel')||'null')}catch(e){}
 
 async function load(){
@@ -556,12 +556,12 @@ function renderCLab(C){
  const g={};
  if(!sel.size){$('#cLab').innerHTML='<div class="empty">Sin campos seleccionados</div>';return}
  const fr=D.hasAll?C.has/D.hasAll:0;
- D.lab.forEach(l=>{const pr=!!(l.map&&l.map.haTot);if(!pr&&!sel.has(l.campo))return;const k=l.labor;g[k]=g[k]||{usd:0,has:0,n:0,campos:new Set(),tot:pr};g[k].usd+=l.usd*(pr?fr:1);g[k].has+=l.has;g[k].n++;g[k].campos.add(l.campo)});
+ D.lab.forEach(l=>{const pr=!!(l.map&&l.map.haTot);if(!pr&&!sel.has(l.campo))return;const u=unifSb&&/^2\./.test(l.labor);const k=u?'Siembras unificadas (2.x)':l.labor;g[k]=g[k]||{usd:0,has:0,n:0,campos:new Set(),tot:pr,uni:u,tipos:new Set()};g[k].tipos.add(l.labor);g[k].usd+=l.usd*(pr?fr:1);g[k].has+=l.has;g[k].n++;g[k].campos.add(l.campo)});
  const L=Object.entries(g).map(([k,v])=>{const den=v.tot?C.has:v.has;return {k,...v,den,ha:den?v.usd/den:0}}).sort((a,b)=>b.usd-a.usd);
  if(!L.length){$('#cLab').innerHTML='<div class="empty">Sin labores para la selección</div>';return}
  const mx=Math.max(1,...L.map(x=>x.ha));
- $('#cLab').innerHTML=L.map(x=>{const w=x.ha/mx*100;const nm=x.k.replace(/^[\d.]+\s*/,'');
-  return `<div class="br" data-tip="<b>${e2(x.k)}</b><br>${nf(x.ha)} U$S/ha ${x.tot?'prorrateado sobre '+nf(D.hasAll,0)+' ha de todos los campos':'trabajada'}<br>${x.tot?'Imputado a la selección ('+nf(C.has,0)+' ha)':nf(x.has)+' ha trabajadas · '+x.n+' registros'}<br>U$S ${n0(x.usd)}${x.tot?'':' · '+x.campos.size+' campos'}"><div class="n">${esc(cap(nm))}<small>${x.tot?'prorrateado por ha':nf(x.has,0)+' ha trabajadas'} · U$S ${n0(x.usd)}</small></div><div class="bars"><div class="bl"><i style="width:calc(${w}% - ${w*0.6}px);background:var(--s3)"></i><span class="num">${nf(x.ha)}<span class="hide-m"> U$S/ha</span></span></div></div></div>`}).join('');
+ $('#cLab').innerHTML=L.map(x=>{const w=x.ha/mx*100;const nm=x.uni?x.k:x.k.replace(/^[\d.]+\s*/,'');
+  return `<div class="br" data-tip="<b>${e2(x.k)}</b><br>${nf(x.ha)} U$S/ha ${x.tot?'prorrateado sobre '+nf(D.hasAll,0)+' ha de todos los campos':'trabajada'}<br>${x.tot?'Imputado a la selección ('+nf(C.has,0)+' ha)':nf(x.has)+' ha trabajadas · '+x.n+' registros'}<br>U$S ${n0(x.usd)}${x.tot?'':' · '+x.campos.size+' campos'}${x.uni?'<br>Incluye: '+[...x.tipos].map(e2).join(', '):''}"><div class="n">${x.uni?'<b>'+esc(nm)+'</b>':esc(cap(nm))}<small>${x.uni?x.tipos.size+' labores · ':''}${x.tot?'prorrateado por ha':nf(x.has,0)+' ha trabajadas'} · U$S ${n0(x.usd)}</small></div><div class="bars"><div class="bl"><i style="width:calc(${w}% - ${w*0.6}px);background:var(--s3)"></i><span class="num">${nf(x.ha)}<span class="hide-m"> U$S/ha</span></span></div></div></div>`}).join('');
 }
 function renderCCampo(C){
  const il=C.g('INSUMOS'),lb=C.g('LABORES');
@@ -605,6 +605,7 @@ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{dview=b.dataset.
 const tog=o=>e=>{const tr=e.target.closest('tr[data-k]');if(!tr)return;const k=tr.dataset.k;o.has(k)?o.delete(k):o.add(k);renderRubros(calc())};
 $('#rt').onclick=tog(opened);$('#rp').onclick=tog(opened2);$('#ra').onclick=tog(opened3);
 $('#dt').onclick=e=>{const th=e.target.closest('th[data-s]');if(!th)return;const k=th.dataset.s;if(sortK===k)sortAsc=!sortAsc;else{sortK=k;sortAsc=false}renderDetail()};
+document.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{unifSb=b.dataset.sb==='1';document.querySelectorAll('[data-sb]').forEach(x=>x.classList.toggle('on',x===b));renderCLab(calc())});
 $('#q').oninput=e=>{q=e.target.value;lim=60;renderDetail()};
 $('#more').onclick=e=>{if(e.target.id==='bMore'){lim+=200;renderDetail()}};
 const tip=$('#tip');
